@@ -1,0 +1,188 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>OMNI · GritWik Installation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#03020a;color:#e9e4ff;font-family:Georgia,serif;overflow:hidden}
+canvas{display:block}
+#hud{position:absolute;top:12px;left:16px;max-width:330px;font-size:13px;line-height:1.45}
+#hud h1{font-size:20px;margin:0 0 4px;letter-spacing:3px;color:#ffe9a8}
+.meter{height:8px;background:#222;border-radius:4px;margin:2px 0 8px;overflow:hidden}
+.meter div{height:100%;width:0;transition:width .4s}
+#ctrl{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);text-align:center;width:min(760px,92vw)}
+input[type=range]{width:100%}
+button{background:#1a1440;color:#ffe9a8;border:1px solid #ffe9a8;border-radius:20px;padding:8px 22px;font-size:15px;margin:6px;cursor:pointer}
+button:hover{background:#ffe9a8;color:#1a1440}
+#msg{position:absolute;top:44%;width:100%;text-align:center;font-size:28px;color:#ffe9a8;pointer-events:none;text-shadow:0 0 18px #ffb;opacity:0;transition:opacity .6s}
+#info{position:absolute;top:12px;right:16px;max-width:300px;font-size:12px;text-align:right;opacity:.85}
+#log{font-size:11px;opacity:.8;margin-top:6px;max-height:120px;overflow:auto}
+
+#cards{position:absolute;left:16px;bottom:150px;width:300px;display:flex;flex-direction:column-reverse;gap:8px;max-height:52vh;overflow:hidden}
+.card{background:linear-gradient(145deg,#f6ecd2,#e6d4a8);color:#2a1d0c;border-radius:10px;padding:12px 14px;box-shadow:0 0 24px rgba(255,220,140,.35);font-size:13px;animation:slide .6s ease;position:relative}
+.card.other{background:linear-gradient(145deg,#d6f0f7,#a9d8e6);box-shadow:0 0 24px rgba(120,210,255,.35)}
+.card h4{margin:0 0 4px;font-size:11px;letter-spacing:2px;opacity:.7}
+.card .q{font-style:italic;font-size:14px;margin-bottom:6px}
+.card .th{font-size:12px;border-left:2px solid #a07a30;padding-left:6px;margin:4px 0;max-height:70px;overflow:auto}
+.card input{width:100%;box-sizing:border-box;border:1px solid #a07a30;border-radius:6px;padding:5px;background:#fffaf0;font-family:Georgia}
+.card button{font-size:12px;padding:4px 12px;margin:5px 4px 0 0;background:#2a1d0c;color:#f6ecd2;border:none}
+.card .x{position:absolute;top:6px;right:10px;cursor:pointer;opacity:.5}
+@keyframes slide{from{transform:translateX(-340px);opacity:0}to{transform:none;opacity:1}}
+#weave{color:#ffe9a8}
+#fs{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:12px;padding:5px 14px}
+
+#start{position:fixed;inset:0;background:radial-gradient(circle,#1a1240,#03020a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:20px}
+#start h2{font-size:54px;letter-spacing:14px;color:#ffe9a8;margin:0;text-shadow:0 0 30px #ffb}
+#start p{max-width:420px;opacity:.85}
+#hb{position:fixed;top:10px;right:10px;z-index:15;padding:4px 10px;font-size:12px}
+@media (max-width:760px){#hud{font-size:11px;max-width:60vw}#hud h1{font-size:16px}#info{display:none}#info.show{display:block;background:#0b0820ee;padding:12px;border-radius:10px;top:50px;z-index:14}
+#cards{width:calc(100vw - 32px);bottom:170px;max-height:34vh}#ctrl button{padding:6px 12px;font-size:13px;margin:3px}#fs{display:none}}
+</style><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#03020a"></head><body>
+<div id="start"><h2>OMNI</h2><p style="letter-spacing:4px;color:#ffe9a8">THE INTERSECTING COMPASS · A GRITWIK INSTALLATION</p>
+<p>Drift along the spiral. Find the still points where the primes are born. Pass the cards along. Grow the weave.</p>
+<p style="font-size:13px">Swipe or drag across the sky to drift · tap the glowing center to lock</p>
+<button id="go" style="font-size:20px;padding:12px 40px">✦ Begin ✦</button><p style="font-size:11px;opacity:.6">Sound on for the zeta pulse</p></div>
+<button id="hb">? How to play</button><canvas id="c"></canvas>
+<div id="hud"><h1>OMNI</h1>
+<div>Epoch <b id="ep">1</b> · Primes in the spiral: <b id="np">0</b></div>
+<div>Aliveness (still points found) <span id="al">0</span></div><div class="meter"><div id="alm" style="background:linear-gradient(90deg,#ff7a59,#ffe9a8)"></div></div>
+<div>Safety (harmony streak) <span id="sa">0</span></div><div class="meter"><div id="sam" style="background:linear-gradient(90deg,#3fd0ff,#9effc8)"></div></div>
+<div>Prime focus (how sharply your still points rebuild the primes) <span id="pf">0%</span></div><div class="meter"><div id="pfm" style="background:linear-gradient(90deg,#b98cff,#fff)"></div></div>
+<div>Weave (cards built &amp; forwarded) <b id="weave">0</b></div><div id="log"></div></div><div id="cards"></div><button id="fs">⛶ Installation mode</button>
+<div id="info"><b>How to play</b><br>Drift along the journey. The two compasses turn in mirror image.
+When both needles agree (pointing to Aliveness or Safety), you're at a <i>meeting point</i>.
+Somewhere between two meeting points there's always a <i>still point</i>, where the center orb flares and the pulse goes quiet.
+Lock in right there. Every still point you find brings the hidden primes a little more into focus.<br><br><b>Prompt cards</b> show up like notifications. Build on a card with your own line, or forward it to the Other compass. Forward it at a meeting point and it counts triple.<br><br>
+<span style="opacity:.7">Arrow keys or slider to move · Space to lock · H for a hint</span></div>
+<div id="msg"></div>
+<div id="ctrl"><input id="t" type="range" min="10" max="60" step="0.001" value="12">
+<button id="lock">◎ Lock</button><button id="bk">◂</button><button id="fw">▸</button><button id="hint">✧ Hint</button><button id="dive">⟳ Free orbit</button></div>
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d');let W,H;
+function rs(){W=C.width=innerWidth;H=C.height=innerHeight}rs();onresize=rs;
+const PI=Math.PI,TAU=2*PI;
+// ---- Riemann–Siegel (real math) ----
+function theta(t){return t/2*Math.log(t/TAU)-t/2-PI/8+1/(48*t)+7/(5760*t*t*t)}
+function Z(t){const a=Math.sqrt(t/TAU),N=Math.floor(a),p=a-N,th=theta(t);let s=0;
+ for(let n=1;n<=N;n++)s+=Math.cos(th-t*Math.log(n))/Math.sqrt(n);
+ const c0=Math.cos(TAU*(p*p-p-1/16))/Math.cos(TAU*p);
+ return 2*s+((N-1)%2?-1:1)*Math.pow(TAU/t,.25)*c0}
+const zeros=[];(function(){let t=10,z=Z(t);for(let u=10.01;u<400;u+=0.01){const w=Z(u);
+ if(Math.sign(w)!==Math.sign(z)){let a=u-0.01,b=u;for(let i=0;i<40;i++){const m=(a+b)/2;(Math.sign(Z(m))===Math.sign(Z(a)))?a=m:b=m}zeros.push((a+b)/2)}z=w}})();
+function gram(n){let t=20;for(let i=0;i<50;i++)t-=(theta(t)-n*PI)/(0.5*Math.log(t/TAU));return t}
+const grams=[];for(let n=-1;n<120;n++){const g=gram(n);if(g>9&&g<400)grams.push(g)}
+// ---- primes ----
+let limit=0,primes=[];function sieve(L){const s=new Uint8Array(L+1);primes=[];for(let i=2;i<=L;i++){if(!s[i]){primes.push(i);for(let j=i*i;j<=L;j+=i)s[j]=1}}limit=L;document.getElementById('np').textContent=primes.length.toLocaleString()}
+// ---- explicit formula: rebuild psi(x) from found zeros ----
+function psiApprox(x,zs){let s=x-Math.log(TAU)-0.5*Math.log(1-1/(x*x));const L=Math.log(x),r=Math.sqrt(x);
+ for(const g of zs)s-=2*r*(0.5*Math.cos(g*L)+g*Math.sin(g*L))/(0.25+g*g);return s}
+const vm=[];(function(){for(let x=0;x<=100;x++)vm.push(0);for(let p=2;p<=100;p++){let isP=true;for(let d=2;d*d<=p;d++)if(p%d==0)isP=false;if(isP){for(let q=p;q<=100;q*=p)vm[q]=Math.log(p)}}})();
+const psiTrue=[0];for(let x=1;x<=100;x++)psiTrue[x]=psiTrue[x-1]+vm[x];
+function focus(zs){let e=0,e0=0;for(let x=2.5;x<100;x+=0.5){const tr=psiTrue[Math.floor(x)];e+=Math.abs(psiApprox(x,zs)-tr);e0+=Math.abs(psiApprox(x,[])-tr)}return Math.max(0,1-e/e0)}
+// ---- state ----
+let epoch=1,found=[],streak=0,lastIdx=-1,auto=false,tS=document.getElementById('t'),t=+tS.value,time=0;
+function setEpoch(e){epoch=e;document.getElementById('ep').textContent=e;sieve(Math.min(3000000,30000*e*e));tS.max=Math.min(390,20+40*e)}
+setEpoch(1);
+const logE=document.getElementById('log');
+function flash(s){const m=document.getElementById('msg');m.innerHTML=s;m.style.opacity=1;setTimeout(()=>m.style.opacity=0,2200)}
+function upd(){document.getElementById('al').textContent=found.length;document.getElementById('sa').textContent=streak;
+ document.getElementById('alm').style.width=Math.min(100,found.length/(5*epoch)*100)+'%';
+ document.getElementById('sam').style.width=Math.min(100,streak*20)+'%';
+ const f=focus(found);document.getElementById('pf').textContent=(f*100).toFixed(0)+'%';document.getElementById('pfm').style.width=f*100+'%'}
+function lock(){let bi=-1,bd=1e9;zeros.forEach((z,i)=>{const d=Math.abs(z-t);if(d<bd){bd=d;bi=i}});
+ const tol=0.12+0.06/epoch;
+ if(bd<tol&&!found.includes(zeros[bi])){found.push(zeros[bi]);found.sort((a,b)=>a-b);
+  streak=(bi===lastIdx+1)?streak+1:1;lastIdx=bi;
+  logE.innerHTML='✦ still point at t = '+zeros[bi].toFixed(4)+' (½ + '+zeros[bi].toFixed(4)+'i), right on the critical line<br>'+logE.innerHTML;
+  flash('✦ OMNI ✦<br><span style="font-size:16px">a zeta still point · the primes sharpen</span>');burst=1;chime();newCard(['ALIVENESS','SAFETY','SOLUTIONS'][found.length%3],'born at still point '+zeros[bi].toFixed(2));
+  if(found.length>=5*epoch){setEpoch(epoch+1);setTimeout(()=>flash('⟡ EPOCH '+epoch+' ⟡<br><span style="font-size:16px">mutual aliveness &amp; safety · '+primes.length.toLocaleString()+' primes awaken</span>'),2300)}}
+ else if(found.includes(zeros[bi])&&bd<tol)flash('<span style="font-size:18px">You already hold this still point</span>');
+ else{streak=0;flash('<span style="font-size:18px">Not still yet. Follow the quieting pulse</span>')}upd()}
+document.getElementById('lock').onclick=lock;
+document.getElementById('hint').onclick=()=>{const n=zeros.find(z=>z>t&&!found.includes(z));if(n)flash('<span style="font-size:18px">A still point waits '+(n>t+1?'further along':'very close')+' →</span>')};
+document.getElementById('bk').onclick=()=>{t=Math.max(10,t-.03);tS.value=t};document.getElementById('fw').onclick=()=>{t=Math.min(+tS.max,t+.03);tS.value=t};
+document.getElementById('dive').onclick=()=>{auto=!auto};
+tS.oninput=()=>t=+tS.value;
+document.getElementById('hb').onclick=()=>document.getElementById('info').classList.toggle('show');
+let AC,osc,gn;
+document.getElementById('go').onclick=()=>{document.getElementById('start').style.display='none';
+ try{AC=new (window.AudioContext||window.webkitAudioContext)();osc=AC.createOscillator();gn=AC.createGain();osc.type='sine';gn.gain.value=0;osc.connect(gn).connect(AC.destination);osc.start()}catch(e){}};
+function chime(){if(!AC)return;[523,659,784,1047].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,AC.currentTime+i*.09);g.gain.linearRampToValueAtTime(.15,AC.currentTime+i*.09+.02);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+i*.09+1.4);o.connect(g).connect(AC.destination);o.start(AC.currentTime+i*.09);o.stop(AC.currentTime+i*.09+1.5)})}
+setInterval(()=>{if(!osc)return;const z=Z(t),s=1/(1+Math.abs(z)*1.5);osc.frequency.setTargetAtTime(110+Math.abs(z)*60,AC.currentTime,.05);gn.gain.setTargetAtTime(.02+.06*s,AC.currentTime,.1)},60);
+let drag=null;
+C.addEventListener('pointerdown',e=>{drag={x:e.clientX,t0:t,moved:false}});
+C.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>4)drag.moved=true;t=Math.max(10,Math.min(+tS.max,drag.t0+dx*0.004));tS.value=t});
+C.addEventListener('pointerup',e=>{if(drag&&!drag.moved){const dx=e.clientX-W/2,dy=e.clientY-(H/2-20);if(dx*dx+dy*dy<90*90)lock()}drag=null});
+
+onkeydown=e=>{if(e.key==='ArrowRight')t=Math.min(+tS.max,t+.02);if(e.key==='ArrowLeft')t=Math.max(10,t-.02);if(e.key===' '){e.preventDefault();lock()}if(e.key==='h')document.getElementById('hint').click();tS.value=t};
+let burst=0;
+// ---- GritWik analog prompt cards ----
+const PROMPTS={ALIVENESS:["What made you feel most alive today?","Who could you call tonight just to say thank you?","What would you make if no one could judge it?","Where in your body does joy live right now?"],
+SAFETY:["What would help someone near you feel safe enough to rest?","What's one boundary that protects your aliveness?","Who keeps you steady, and do they know?","What could you release so someone else can breathe?"],
+SOLUTIONS:["What small act could tilt a shared problem toward healing?","What do you know how to do that a neighbor needs?","What could grow if two of us said yes this week?"],
+PROBLEMS:["What problem keeps returning, asking to be seen?","What's hard right now that you haven't said out loud?","Where are you and another person turning in opposite directions?"]};
+const DIRS=Object.keys(PROMPTS);let weave=+(localStorage.omniWeave||0),cardN=0;
+const CD=document.getElementById('cards');
+function wv(){document.getElementById('weave').textContent=weave;localStorage.omniWeave=weave}
+function newCard(dir,why){dir=dir||DIRS[Math.floor(Math.random()*4)];const q=PROMPTS[dir][Math.floor(Math.random()*PROMPTS[dir].length)];
+ const d=document.createElement('div');d.className='card';d.dataset.hops=0;
+ d.innerHTML=`<span class="x">✕</span><h4>✉ ${dir} · ${why||'a card arrives'}</h4><div class="q">${q}</div><div class="th"></div>
+ <input placeholder="Build on it: add your line…"><button class="b">✎ Build</button><button class="f">➶ Forward to Other</button>`;
+ d.querySelector('.x').onclick=()=>d.remove();
+ d.querySelector('.b').onclick=()=>{const i=d.querySelector('input');if(!i.value.trim())return;
+  const who=d.classList.contains('other')?'Other':'Self';d.querySelector('.th').innerHTML+=`<div><b>${who}:</b> ${i.value.replace(/</g,'&lt;')}</div>`;i.value='';weave++;wv();burst=.4};
+ d.querySelector('.f').onclick=()=>{d.classList.toggle('other');d.dataset.hops=+d.dataset.hops+1;
+  const m=((theta(t)%TAU)+TAU)%TAU,meet=Math.min(m,Math.abs(m-PI),TAU-m)<0.15;weave+=meet?3:1;wv();
+  d.querySelector('h4').innerHTML=`✉ ${dir} · forwarded ×${d.dataset.hops} → ${d.classList.contains('other')?'Other':'Self'}${meet?' · at a meeting point ✦':''}`;
+  if(meet)flash('<span style="font-size:18px">✦ Forwarded at a meeting point: the weave triples ✦</span>')};
+ CD.appendChild(d);while(CD.children.length>4)CD.firstChild.remove();cardN++}
+wv();setTimeout(()=>newCard('ALIVENESS','welcome to the installation'),1200);
+setInterval(()=>{if(!document.hidden)newCard()},28000);
+let lastMeet=0;
+upd();
+document.getElementById("fs").onclick=()=>{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();auto=true};
+function compass(cx,cy,R,ang,hue,label){X.save();X.translate(cx,cy);
+ X.strokeStyle=`hsla(${hue},90%,75%,.55)`;X.lineWidth=1.5;X.beginPath();X.arc(0,0,R,0,TAU);X.stroke();
+ X.beginPath();X.arc(0,0,R*.82,0,TAU);X.setLineDash([2,6]);X.stroke();X.setLineDash([]);
+ for(let i=0;i<72;i++){const a=i/72*TAU,l=i%18?4:12;X.beginPath();X.moveTo(Math.sin(a)*R,-Math.cos(a)*R);X.lineTo(Math.sin(a)*(R-l),-Math.cos(a)*(R-l));X.stroke()}
+ X.fillStyle='#ffe9a8';X.font='13px Georgia';X.textAlign='center';
+ [['ALIVENESS',0,-R-12],['SAFETY',0,R+20],['SOLUTIONS',R+10,4],['PROBLEMS',-R-10,4]].forEach(([s,x,y])=>{X.textAlign=x>0?'left':x<0?'right':'center';X.fillText(s,x,y)});
+ X.rotate(ang);const g=X.createLinearGradient(0,-R*.8,0,R*.8);g.addColorStop(0,'#ff8a5c');g.addColorStop(1,'#5cd6ff');
+ X.fillStyle=g;X.beginPath();X.moveTo(0,-R*.8);X.lineTo(7,0);X.lineTo(0,R*.8);X.lineTo(-7,0);X.closePath();X.fill();
+ X.restore();X.fillStyle=`hsla(${hue},80%,80%,.7)`;X.textAlign='center';X.font='11px Georgia';X.fillText(label,cx,cy+R+38)}
+function frame(){time+=0.016;if(auto){t+=0.01;if(t>+tS.max)t=10;tS.value=t}
+ X.globalCompositeOperation='source-over';X.fillStyle='rgba(3,2,10,0.35)';X.fillRect(0,0,W,H);
+ const cx=W/2,cy=H/2-20,S=Math.min(W,H)*.42,th=theta(t),z=Z(t),still=1/(1+Math.abs(z)*1.5);
+ X.globalCompositeOperation='lighter';
+ // inverted Sacks prime spiral: n at angle 2π√n, radius inverted so vast primes fall toward Omni
+ const rot=th*0.15,sc=Math.sqrt(limit)*0.12,stepP=Math.max(1,Math.floor(primes.length/60000));
+ for(let i=0;i<primes.length;i+=stepP){const p=primes[i],q=Math.sqrt(p),a=TAU*q+rot,r=S*sc/(sc+q);
+  const hue=(200+q*0.8+time*20)%360;X.fillStyle=`hsla(${hue},90%,${55+still*25}%,${0.25+0.5*(1-r/S)})`;
+  X.fillRect(cx+r*Math.cos(a),cy+r*Math.sin(a),1.4,1.4)}
+ // Grant mirror spirals r = (απ/2)/(3π−θ) style: two reciprocal hyperbolic spirals, counter-rotating
+ for(const sgn of [1,-1]){X.beginPath();for(let ph=0.35;ph<40;ph+=0.03){const r=S*0.35/ph,a=sgn*(ph+th)-PI/2;const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);ph==0.35?X.moveTo(x,y):X.lineTo(x,y)}
+  X.strokeStyle=sgn>0?'rgba(255,140,90,.55)':'rgba(90,210,255,.55)';X.lineWidth=1.6;X.stroke()}
+ // found still points as rings
+ found.forEach((g,i)=>{const r=S*0.9*(1-Math.exp(-g/80));X.strokeStyle=`hsla(${50+i*13},90%,70%,.25)`;X.lineWidth=1;X.beginPath();X.arc(cx,cy,r,0,TAU);X.stroke()});
+ // Omni orb
+ const OR=8+40*still+burst*120,og=X.createRadialGradient(cx,cy,0,cx,cy,OR);og.addColorStop(0,'rgba(255,255,240,1)');og.addColorStop(.3,`rgba(255,220,140,${.4+still*.5})`);og.addColorStop(1,'rgba(255,180,80,0)');
+ X.fillStyle=og;X.beginPath();X.arc(cx,cy,OR,0,TAU);X.fill();burst*=0.93;
+ X.globalCompositeOperation='source-over';
+ // twin compasses (vesica: overlapping at the Omni point)
+ const R=Math.min(W,H)*.2;compass(cx-R*.55,cy,R,th,25,'SELF · turns with θ(t)');compass(cx+R*.55,cy,R,-th,195,'OTHER · mirror −θ(t)');
+ const m=((th%TAU)+TAU)%TAU,al=Math.min(m,Math.abs(m-PI),TAU-m);
+ if(al<0.08&&time-lastMeet>6){lastMeet=time;newCard(Math.abs(m-PI)<0.1?'SAFETY':'ALIVENESS','meeting point reached')}
+ if(al<0.08){X.fillStyle='#ffe9a8';X.font='15px Georgia';X.textAlign='center';X.fillText(Math.abs(m-PI)<0.1?'⟡ meeting point: both face SAFETY ⟡':'⟡ meeting point: both face ALIVENESS ⟡',cx,cy-R-44)}
+ // pulse strip: Z(t)
+ const sy=H-120,sw=Math.min(760,W*.92),sx=cx-sw/2,t0=Math.max(10,t-8),t1=t0+16;
+ X.strokeStyle='rgba(255,255,255,.15)';X.beginPath();X.moveTo(sx,sy);X.lineTo(sx+sw,sy);X.stroke();
+ X.beginPath();for(let i=0;i<=sw;i+=2){const u=t0+(t1-t0)*i/sw,v=Z(u);const y=sy-Math.max(-28,Math.min(28,v*9));i?X.lineTo(sx+i,y):X.moveTo(sx+i,y)}X.strokeStyle='#b98cff';X.lineWidth=1.5;X.stroke();
+ grams.forEach(g=>{if(g>t0&&g<t1){const x=sx+(g-t0)/(t1-t0)*sw;X.fillStyle='rgba(255,233,168,.5)';X.fillRect(x-.5,sy-32,1,64)}});
+ found.forEach(g=>{if(g>t0&&g<t1){const x=sx+(g-t0)/(t1-t0)*sw;X.fillStyle='#ffe9a8';X.beginPath();X.arc(x,sy,4,0,TAU);X.fill()}});
+ const px=sx+(t-t0)/(t1-t0)*sw;X.fillStyle='#fff';X.fillRect(px-1,sy-36,2,72);
+ X.fillStyle='rgba(233,228,255,.6)';X.font='11px Georgia';X.textAlign='left';X.fillText('the pulse (Riemann–Siegel Z) · gold ticks = meeting points · t = '+t.toFixed(3),sx,sy-40);
+ // prime staircase rebuilt from found zeros
+ const bx=W-250,by=H-150,bw=220,bh=110;X.fillStyle='rgba(10,8,30,.7)';X.fillRect(bx-6,by-bh-18,bw+12,bh+30);
+ X.beginPath();for(let x=2;x<=100;x++){const y=by-psiTrue[x]/110*bh;X.lineTo(bx+(x/100)*bw,y)}X.strokeStyle='rgba(255,255,255,.35)';X.stroke();
+ X.beginPath();for(let x=2;x<=100;x+=0.25){const y=by-psiApprox(x,found)/110*bh;x==2?X.moveTo(bx+x/100*bw,y):X.lineTo(bx+x/100*bw,y)}X.strokeStyle='#ffe9a8';X.stroke();
+ X.fillStyle='rgba(233,228,255,.7)';X.fillText('primes to 100 (white) vs. your still points (gold)',bx-4,by-bh-6);
+ requestAnimationFrame(frame)}
+frame();
+</script></body></html>
